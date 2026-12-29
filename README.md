@@ -1,388 +1,271 @@
+<div align="center">
+
 # KIZUNA
+
 ### AI-Powered Automatic Block Planning for Maximizing Asset Availability in Railway Operations
 
+*Coordinating maintenance with train operations, so tracks stay available and disruption stays low.*
+
+</div>
+
+---
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [The problem](#2-the-problem)
+3. [The solution](#3-the-solution)
+4. [Key capabilities](#4-key-capabilities)
+5. [ML-based maintenance risk intelligence](#5-ml-based-maintenance-risk-intelligence)
+6. [Train impact analysis](#6-train-impact-analysis)
+7. [Maintenance window intelligence](#7-maintenance-window-intelligence)
+8. [Conflict detection](#8-conflict-detection)
+9. [Joint block planning](#9-joint-block-planning)
+10. [Constraint-based optimization](#10-constraint-based-optimization)
+11. [Planning horizons](#11-planning-horizons)
+12. [System architecture](#12-system-architecture)
+13. [Technology stack](#13-technology-stack)
+14. [Backend API](#14-backend-api)
+15. [Dashboard modules](#15-dashboard-modules)
+16. [Application screens](#16-application-screens)
+17. [Administration interface](#17-administration-interface)
+18. [Explainability](#18-explainability)
+19. [Security](#19-security)
+20. [Project structure](#20-project-structure)
+21. [Installation](#21-installation)
+22. [API proxy](#22-api-proxy)
+23. [Prototype dataset](#23-prototype-dataset)
+24. [What makes KIZUNA different](#24-what-makes-kizuna-different)
+25. [Future scope](#25-future-scope)
+26. [Project objective](#26-project-objective)
+27. [Team and license](#27-team-and-license)
 
 ---
 
 ## 1. Overview
 
-**KIZUNA** is an intelligent railway maintenance and block-planning platform designed to coordinate maintenance activities with train operations.
+**KIZUNA** is a railway maintenance and block-planning platform that coordinates maintenance work with train operations.
 
-In conventional railway operations, maintenance requests may originate independently from different departments such as Track, Signal, Electrical, and Engineering. When these activities are planned independently, overlapping work requirements can result in repeated traffic blocks, operational disruption, under-utilization of maintenance windows, conflicts with train movements, and difficulty in prioritizing critical work.
+On most railways, maintenance requests come from separate departments (Track, Signal, Electrical, Engineering) and are planned on their own. Overlapping requirements then lead to repeated traffic blocks, disrupted services, wasted maintenance windows, clashes with train movements, and difficulty deciding which work is most critical.
 
-KIZUNA addresses this challenge by transforming independent maintenance requirements into a coordinated, data-driven planning process.
+KIZUNA replaces that with a single, data-driven planning process. It brings together:
 
-The platform combines:
+| Capability | Purpose |
+|---|---|
+| Maintenance task management | Create, track and update work |
+| Defect intelligence | Bring in defects from operational systems |
+| Timetable analysis | Understand train movements |
+| Section occupancy analysis | See when sections are in use |
+| Priority scoring | Rank work in an explainable way |
+| ML maintenance risk intelligence | Flag unusual or high-risk tasks |
+| Conflict detection | Catch clashes before execution |
+| Automated block planning | Group compatible work |
+| Constraint-based optimization | Produce feasible schedules |
+| Daily, weekly and monthly planning | Plan across horizons |
 
-- Maintenance task management
-- Defect intelligence
-- Train timetable analysis
-- Section occupancy analysis
-- Priority scoring
-- ML-based maintenance risk intelligence
-- Conflict detection
-- Automated block planning
-- Constraint-based optimization
-- Daily, weekly, and monthly planning
-
-The objective is to maximize **asset availability while minimizing operational disruption**.
-
----
-
-## 2. Problem Statement
-
-Railway maintenance activities are highly dependent on the availability of track sections and operational windows.
-
-A maintenance activity may be technically feasible but operationally difficult if:
-
-- Multiple trains occupy the section during the requested period.
-- Another department requires the same section.
-- The available maintenance window is too short.
-- The task has a high operational impact.
-- Critical maintenance work is competing with lower-impact activities.
-
-Traditional planning approaches often treat these requests as isolated activities.
-
-KIZUNA introduces a coordinated planning layer that considers **maintenance requirements and train operations together**.
+**Goal:** maximize **asset availability** while minimizing **operational disruption**.
 
 ---
 
-## 3. Proposed Solution
+## 2. The problem
 
-KIZUNA follows a unified planning pipeline:
+Maintenance depends on track sections and operating windows being available. A task can be technically possible and still be hard to run, for example when:
 
-```text
-TMS / SMMS / TDMS
-        |
-        v
-Data Normalization
-        |
-        v
-Railway Operational Database
-        |
-        +-- Maintenance Tasks
-        +-- Defects
-        +-- Train Timetable
-        +-- Train Stops
-        +-- Corridor Availability
-        |
-        v
-Priority & Risk Intelligence
-        |
-        v
-Train Impact Analysis
-        |
-        v
-Conflict Detection
-        |
-        v
-Joint Block Builder
-        |
-        v
-CP-SAT Optimization
-        |
-        v
-Daily / Weekly / Monthly Plans
-        |
-        v
-KIZUNA Dashboard
+- several trains occupy the section during the requested period;
+- another department needs the same section;
+- the available window is too short;
+- the task has a high operational impact;
+- critical work competes with lower-impact work.
+
+Traditional planning treats each request in isolation. KIZUNA adds a coordination layer that looks at **maintenance needs and train operations together**.
+
+---
+
+## 3. The solution
+
+```mermaid
+flowchart TD
+    SRC["TMS / SMMS / TDMS"] --> NORM["Data normalization"]
+    NORM --> DB[("Railway operational database")]
+    DB --> M["Maintenance tasks"]
+    DB --> D["Defects"]
+    DB --> T["Train timetable"]
+    DB --> S["Train stops"]
+    DB --> C["Corridor availability"]
+    M & D & T & S & C --> PRI["Priority and risk intelligence"]
+    PRI --> IMP["Train impact analysis"]
+    IMP --> CON["Conflict detection"]
+    CON --> JB["Joint block builder"]
+    JB --> OPT["CP-SAT optimization"]
+    OPT --> PLAN["Daily / weekly / monthly plans"]
+    PLAN --> DASH["KIZUNA dashboard"]
 ```
 
 The system moves from **individual maintenance requests** to **coordinated operational blocks**.
 
 ---
 
-## 4. Key Capabilities
+## 4. Key capabilities
 
-### 4.1 Maintenance Management
+### 4.1 Maintenance management
 
-Maintenance teams can create, monitor, update, and manage maintenance activities.
+Teams can create, monitor, update and manage maintenance activities. Each task carries:
 
-Each task can contain:
+| Field | Field | Field |
+|---|---|---|
+| Title | Description | Railway section |
+| Department | Criticality | Severity |
+| Urgency | Duration | Status |
+| Planned date | | |
 
-- Maintenance title
-- Description
-- Railway section
-- Department
-- Criticality
-- Severity
-- Urgency
-- Duration
-- Status
-- Planned date
+### 4.2 Defect management
 
-### 4.2 Defect Management
+Defects from operational sources are linked to:
 
-KIZUNA integrates railway defect information from operational sources.
+| Field | Field |
+|---|---|
+| Asset | Asset type |
+| Railway section | Source system |
+| Severity | Criticality |
+| Reporting time | Due date |
+| Status | |
 
-Defects are associated with:
+### 4.3 Priority intelligence
 
-- Asset
-- Asset type
-- Railway section
-- Source system
-- Severity
-- Criticality
-- Reporting time
-- Due date
-- Status
+Priority is calculated from several operational factors:
 
-### 4.3 Priority Intelligence
+| Factor | Factor | Factor |
+|---|---|---|
+| Criticality | Severity | Urgency |
+| Train impact | Failure risk | Overdue risk |
+| Traffic density | Maintenance-window scarcity | Duration impact |
 
-KIZUNA calculates maintenance priority using multiple operational factors:
+The score maps to one of four levels: **Critical, High, Medium, Low**. The contributing factors are shown, so the ranking is explainable rather than a black box.
 
-- Criticality
-- Severity
-- Urgency
-- Train impact
-- Failure risk
-- Overdue risk
-- Traffic density
-- Maintenance-window scarcity
-- Duration impact
+---
 
-The resulting score is translated into:
+## 5. ML-based maintenance risk intelligence
 
-```text
-Critical
-High
-Medium
-Low
+A separate ML layer provides maintenance risk intelligence. The current version uses **unsupervised anomaly detection**, because the available railway dataset does not have enough historical failure labels for reliable supervised failure prediction.
+
+**Inputs:** criticality, severity, urgency, train impact, overdue duration, task duration and other operational characteristics.
+
+**Outputs:** ML risk score, risk level, model confidence, anomaly indication and model information.
+
+**Why anomaly detection?** The data has no reliable label of the form *task → failure occurred / did not occur*. Training a supervised failure model without such labels can give misleading results. KIZUNA therefore uses ML as a **risk-intelligence and anomaly-detection layer** and keeps the operational priority engine explainable.
+
+---
+
+## 6. Train impact analysis
+
+KIZUNA works out how many trains a maintenance section affects, using train master data, stop sequences, arrival and departure times, and section transitions. For each requested section it identifies the trains occupying it and calculates the operational impact. Both the priority and planning layers use this result.
+
+---
+
+## 7. Maintenance window intelligence
+
+Available periods between train movements are compared with the length of each maintenance activity, and window availability feeds into priority and block planning. This lets KIZUNA answer:
+
+> **When can this maintenance activity run with the least operational disruption?**
+
+---
+
+## 8. Conflict detection
+
+Before a task is planned, KIZUNA can flag:
+
+- train movement conflicts
+- overlapping maintenance activities
+- section conflicts
+- insufficient maintenance windows
+- operationally constrained periods
+
+Planners see these problems before execution.
+
+---
+
+## 9. Joint block planning
+
+Joint block planning is a core concept. Instead of giving each task its own block, KIZUNA looks for activities that can be coordinated.
+
+```mermaid
+flowchart LR
+    subgraph Traditional
+        A1[Task A] --> B1[Block]
+        A2[Task B] --> B2[Block]
+        A3[Task C] --> B3[Block]
+    end
+    subgraph KIZUNA
+        K1[Task A] --> J[Joint operational block]
+        K2[Task B] --> J
+        K3[Task C] --> J
+    end
 ```
 
-The contributing factors are exposed to make the prioritization explainable rather than a black-box score.
+Compatible activities share one coordinated window, which means fewer repeated traffic blocks and better use of available windows.
 
 ---
 
-## 5. ML-Based Maintenance Risk Intelligence
+## 10. Constraint-based optimization
 
-KIZUNA includes a separate ML layer for maintenance risk intelligence.
+Planning uses **Google OR-Tools CP-SAT**. The optimizer considers:
 
-The current implementation uses **unsupervised anomaly detection** because the available railway dataset does not contain sufficient historical failure labels for reliable supervised failure prediction.
+| Constraint | Constraint |
+|---|---|
+| Maintenance duration | Section availability |
+| Train occupancy | Task conflicts |
+| Planning windows | Task compatibility |
+| Operational priorities | |
 
-The ML layer uses operational characteristics such as:
-
-- Maintenance criticality
-- Severity
-- Urgency
-- Train impact
-- Overdue duration
-- Task duration
-- Operational characteristics
-
-The system generates:
-
-- ML risk score
-- Risk level
-- Model confidence
-- Anomaly indication
-- ML model information
-
-### Why anomaly detection?
-
-The available maintenance dataset does not provide reliable historical labels such as:
-
-```text
-Task -> Failure occurred / Failure did not occur
-```
-
-Training a supervised failure model without reliable labels can produce misleading results.
-
-KIZUNA therefore uses ML as a **risk intelligence and anomaly-detection layer**, while keeping the operational priority engine explainable.
+It searches for feasible, coordinated schedules instead of simply sorting tasks.
 
 ---
 
-## 6. Train Impact Analysis
+## 11. Planning horizons
 
-KIZUNA analyzes train movement data to determine how many trains are affected by a maintenance section.
-
-The system uses:
-
-- Train master data
-- Train stop sequences
-- Arrival times
-- Departure times
-- Section transitions
-
-For each requested railway section, KIZUNA identifies trains occupying that section and calculates the associated operational impact.
-
-This information is used by both the priority and planning layers.
+| Horizon | Used for |
+|---|---|
+| **Daily** | Immediate operational maintenance decisions |
+| **Weekly** | Coordinating work across the upcoming operating week |
+| **Monthly** | Broader maintenance planning and resource visibility |
 
 ---
 
-## 7. Maintenance Window Intelligence
+## 12. System architecture
 
-Maintenance windows are analyzed against train occupancy.
-
-The system identifies available periods between train movements and evaluates whether maintenance activities can fit within those windows.
-
-Window availability influences operational priority and block planning.
-
-This allows KIZUNA to answer:
-
-> **When can this maintenance activity be executed with minimum operational disruption?**
-
----
-
-## 8. Conflict Detection
-
-Before planning a maintenance task, KIZUNA can identify operational conflicts.
-
-Potential conflicts include:
-
-- Train movement conflicts
-- Overlapping maintenance activities
-- Section conflicts
-- Insufficient maintenance windows
-- Operationally constrained periods
-
-This helps planners identify conflicts before execution.
-
----
-
-## 9. Joint Block Planning
-
-One of KIZUNA's core concepts is **joint block planning**.
-
-Instead of treating maintenance activities independently:
-
-```text
-Task A -> Block
-Task B -> Block
-Task C -> Block
-```
-
-KIZUNA identifies activities that can potentially be coordinated:
-
-```text
-Task A --+
-Task B --+--> Joint Operational Block
-Task C --+
-```
-
-This enables multiple compatible activities to be performed within a coordinated maintenance window.
-
-The result is reduced repetition of traffic blocks and better utilization of available operational windows.
-
----
-
-## 10. Constraint-Based Optimization
-
-KIZUNA uses **Google OR-Tools CP-SAT** for constraint-based planning.
-
-The optimization layer considers operational constraints such as:
-
-- Maintenance duration
-- Section availability
-- Train occupancy
-- Task conflicts
-- Planning windows
-- Task compatibility
-- Operational priorities
-
-The optimizer searches for feasible coordinated schedules rather than simply sorting maintenance tasks.
-
----
-
-## 11. Planning Horizons
-
-KIZUNA supports multiple planning horizons.
-
-### Daily Planning
-Used for immediate operational maintenance decisions.
-
-### Weekly Planning
-Used to coordinate maintenance activities across the upcoming operating week.
-
-### Monthly Planning
-Used for broader maintenance planning and resource visibility.
-
----
-
-## 12. System Architecture
-
-```text
-                    +---------------------+
-                    | Railway Data Sources|
-                    | TMS / SMMS / TDMS   |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | Data Normalization  |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | PostgreSQL Database |
-                    +----------+----------+
-                               |
-             +-----------------+-----------------+
-             |                 |                 |
-             v                 v                 v
-       Maintenance          Defects          Train Data
-             |                 |                 |
-             +-----------------+-----------------+
-                               |
-                               v
-                    +---------------------+
-                    | Priority Engine     |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | ML Risk Intelligence|
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | Train Impact Engine |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | Conflict Detection  |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | Joint Block Builder |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | CP-SAT Optimizer    |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | Planning Engine      |
-                    | Daily/Weekly/Monthly |
-                    +----------+----------+
-                               |
-                               v
-                    +---------------------+
-                    | KIZUNA Dashboard    |
-                    +---------------------+
+```mermaid
+flowchart TD
+    SRC["Railway data sources<br/>TMS / SMMS / TDMS"] --> NORM[Data normalization]
+    NORM --> PG[(PostgreSQL)]
+    PG --> M[Maintenance]
+    PG --> D[Defects]
+    PG --> T[Train data]
+    M & D & T --> PE[Priority engine]
+    PE --> ML[ML risk intelligence]
+    ML --> TI[Train impact engine]
+    TI --> CD[Conflict detection]
+    CD --> JB[Joint block builder]
+    JB --> CP[CP-SAT optimizer]
+    CP --> PL["Planning engine<br/>daily / weekly / monthly"]
+    PL --> UI[KIZUNA dashboard]
 ```
 
 ---
 
-## 13. Technology Stack
+## 13. Technology stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React 19 |
-| Build Tool | Vite |
+| Build tool | Vite |
 | Styling | Tailwind CSS |
-| Backend | FastAPI |
-| Language | Python |
+| Backend | FastAPI (Python) |
 | ORM | SQLAlchemy |
 | Database | PostgreSQL |
 | Optimization | Google OR-Tools CP-SAT |
 | Authentication | JWT |
-| Password Security | bcrypt |
-| ML | Python-based anomaly/risk intelligence |
+| Password security | bcrypt |
+| ML | Python-based anomaly / risk intelligence |
 | Data | Railway operational CSV datasets |
 
 ---
@@ -391,383 +274,217 @@ Used for broader maintenance planning and resource visibility.
 
 KIZUNA exposes REST APIs through FastAPI.
 
-### Railway Data
-
-```text
-GET /api/trains/stations
-GET /api/trains/trains
-GET /api/trains/train-stops
-```
-
-### Maintenance
-
-```text
-GET    /api/maintenance
-POST   /api/maintenance
-GET    /api/maintenance/priorities
-GET    /api/maintenance/{task_id}
-PATCH  /api/maintenance/{task_id}
-DELETE /api/maintenance/{task_id}
-GET    /api/maintenance/{task_id}/conflicts
-```
-
-### Defects
-
-```text
-GET  /api/defects
-GET  /api/defects/priorities
-POST /api/defects
-```
-
-### Planning
-
-```text
-POST /api/optimizer/run
-POST /api/planning/weekly
-POST /api/planning/monthly
-GET  /api/planning/tasks
-```
-
-### Scenario Analysis
-
-```text
-POST /api/scenario/simulate
-```
-
-### Administration
-
-```text
-POST   /api/admin/login
-GET    /api/admin/me
-GET    /api/admin/users
-POST   /api/admin/users
-DELETE /api/admin/users/{user_id}
-GET    /api/admin/department-data
-```
-
-### Health
-
-```text
-GET /api/health
-```
+| Group | Method and path |
+|---|---|
+| **Railway data** | `GET /api/trains/stations` · `GET /api/trains/trains` · `GET /api/trains/train-stops` |
+| **Maintenance** | `GET /api/maintenance` · `POST /api/maintenance` · `GET /api/maintenance/priorities` · `GET /api/maintenance/{task_id}` · `PATCH /api/maintenance/{task_id}` · `DELETE /api/maintenance/{task_id}` · `GET /api/maintenance/{task_id}/conflicts` |
+| **Defects** | `GET /api/defects` · `GET /api/defects/priorities` · `POST /api/defects` |
+| **Planning** | `POST /api/optimizer/run` · `POST /api/planning/weekly` · `POST /api/planning/monthly` · `GET /api/planning/tasks` |
+| **Scenario analysis** | `POST /api/scenario/simulate` |
+| **Administration** | `POST /api/admin/login` · `GET /api/admin/me` · `GET /api/admin/users` · `POST /api/admin/users` · `DELETE /api/admin/users/{user_id}` · `GET /api/admin/department-data` |
+| **Health** | `GET /api/health` |
 
 ---
 
-## 15. Dashboard Modules
+## 15. Dashboard modules
 
-### User Dashboard
-
-- Dashboard
-- Network Control
-- Maintenance
-- Predictive Maintenance
-- Defects
-- Train Movements
-- Block Planning
-- Optimization
-- Plan History
-
-### Admin Dashboard
-
-- Overview
-- Live Map
-- Users
-- Departments
-- Railway Network
-- Predictive Maintenance
-- System Logs
-- Data Management
+| User dashboard | Admin dashboard |
+|---|---|
+| Dashboard | Overview |
+| Network Control | Live Map |
+| Maintenance | Users |
+| Predictive Maintenance | Departments |
+| Defects | Railway Network |
+| Train Movements | Predictive Maintenance |
+| Block Planning | System Logs |
+| Optimization | Data Management |
+| Plan History | |
 
 ---
 
-## 16. Application Screens
+## 16. Application screens
 
-Screenshots are organized under `screenshots/`.
+Screenshots live in `screenshots/`, each with a short description so this README doubles as product documentation.
 
-Each screenshot is paired with a concise description so the README also serves as product documentation.
+### 16.1 Login
 
-### 16.1 Login Page
+Sign-in for users and administrators.
 
-**Purpose:** KIZUNA Login for User and Admin
+![Login](screenshots/login.png)
 
-![KIZUNA Home](screenshots/login.png)
+### 16.2 User dashboard
 
-### 16.2 User Dashboard
+An operational overview of maintenance activity, planning status and network information.
 
-**Purpose:** Provides an operational overview of railway maintenance activities, planning status, and network information.
+![User dashboard](screenshots/User_dashboard.png)
 
-![User Dashboard](screenshots/User_dashboard.png)
+### 16.3 Network control
 
-### 16.3 Network Control
+A visual map of railway sections and the operational information needed for maintenance planning.
 
-**Purpose:** Provides a visual representation of railway network sections and operational information required for maintenance planning.
+![Network control](screenshots/network_control.png)
 
-![Network Control](screenshots/network_control.png)
+### 16.4 Maintenance management
 
-### 16.4 Maintenance Management
+Monitor and manage tasks across sections. Each row shows task, department, criticality, severity, urgency, duration, status and planned date.
 
-**Purpose:** Allows users to monitor and manage maintenance tasks across railway sections.
+![Maintenance, part 1](screenshots/mtask_1.png)
+![Maintenance, part 2](screenshots/mtask_2.png)
 
-Key information includes task, department, criticality, severity, urgency, duration, status, and planned date.
+### 16.5 Predictive maintenance
 
-![Maintenance](screenshots/mtask_1.png)
-![Maintenance](screenshots/mtask_2.png)
+Risk intelligence from the priority engine and ML anomaly detection, highlighting high-risk tasks, unusual patterns, overall risk and task-level risk.
 
-### 16.5 Predictive Maintenance
+![Predictive maintenance](screenshots/pmain_3.png)
 
-**Purpose:** Provides maintenance risk intelligence using the priority engine and ML-based anomaly detection.
+### 16.6 Maintenance risk review
 
-The page highlights high-risk tasks, unusual patterns, overall risk, and task-level risk information.
+A detailed view of one task: risk summary, priority assessment, risk factors, operational and train impact, planning context and maintenance information.
 
-![Predictive Maintenance](screenshots/pmain_3.png)
-### 16.6 Maintenance Risk Review
+![Risk review, part 1](screenshots/pmain_1.png)
+![Risk review, part 2](screenshots/pmain_2.png)
 
-**Purpose:** Provides a detailed view of an individual maintenance task, including risk summary, priority assessment, risk factors, operational impact, train impact, planning context, and maintenance information.
+### 16.7 Defect management
 
-![Predictive Maintenance](screenshots/pmain_1.png)
-![Predictive Maintenance](screenshots/pmain_2.png)
-
-### 16.7 Defect Management
-
-**Purpose:** Provides visibility into reported railway defects and their operational characteristics.
+Visibility into reported defects and their operational characteristics.
 
 ![Defects](screenshots/defects.png)
 
-### 16.8 Train Movements
+### 16.8 Train movements
 
-**Purpose:** Displays train movement and timetable information used for operational planning and train-impact analysis.
+Train movement and timetable data used for planning and train-impact analysis.
 
-![Train Movements](screenshots/train_movements.png)
+![Train movements](screenshots/train_movements.png)
 
-### 16.9 Block Planning
+### 16.9 Block planning
 
-**Purpose:** Provides the planning interface for coordinating maintenance activities into operational blocks.
+The interface for grouping maintenance activities into operational blocks.
 
-![Block Planning](screenshots/block_planning.png)
+![Block planning](screenshots/block_planning.png)
 
 ### 16.10 Optimization
 
-**Purpose:** Runs constraint-based optimization to generate feasible maintenance plans while considering railway operational constraints.
+Runs constraint-based optimization to produce feasible plans within railway operational constraints.
 
-![Optimization](screenshots/op_1.png)
-![Optimization](screenshots/op_2.png)
+![Optimization, part 1](screenshots/op_1.png)
+![Optimization, part 2](screenshots/op_2.png)
 
-### 16.11 Plan History
+### 16.11 Plan history
 
-**Purpose:** Provides visibility into previously generated maintenance plans and planning history.
+Previously generated maintenance plans and planning history.
 
-![Plan History](screenshots/pl_1.png)
-![Plan History](screenshots/pl_2.png)
-![Plan History](screenshots/pl_3.png)
-
----
-
-## 17. Administration Interface
-
-### 17.1 Admin Overview
-
-**Purpose:** Provides administrators with a high-level view of system activity and operational planning.
-
-![Admin Overview](screenshots/ad_overview.png)
-
-### 17.2 Admin Predictive Maintenance
-
-**Purpose:** Provides administrators with centralized visibility into maintenance risk intelligence across departments.
-
-![Admin Predictive Maintenance](screenshots/pm_1.png)
-![Admin Predictive Maintenance](screenshots/pm_2.png)
-
-### 17.3 Department Management
-
-**Purpose:** Provides department-level operational visibility and maintenance information.
-
-![Admin Departments](screenshots/department_ad.png)
-### 17.4 Railway Network
-
-**Purpose:** Provides administrators with railway network and section-level information.
-
-![Admin Network](screenshots/admin_nc.png)
-
-### 17.5 User Management
-
-**Purpose:** Allows administrators to manage platform users and access.
-
-![Admin Users](screenshots/ad_um.png)
-
-### 17.6 Data Management
-
-**Purpose:** Provides access to operational railway datasets and data management functionality.
-
-![Admin Data](screenshots/ad_dm.png)
-
-### 17.7 System Logs / Status
-
-**Purpose:** Provides system-level operational and service information for administrators.
-
-![System Status](screenshots/admin_syschk.png)
+![Plan history, part 1](screenshots/pl_1.png)
+![Plan history, part 2](screenshots/pl_2.png)
+![Plan history, part 3](screenshots/pl_3.png)
 
 ---
 
-## 18. Data Flow
+## 17. Administration interface
 
-```text
-Raw Railway Data
-      |
-      v
-Normalization
-      |
-      v
-Database
-      |
-      +-- Maintenance
-      +-- Defects
-      +-- Trains
-      +-- Train Stops
-      |
-      v
-Operational Intelligence
-      |
-      +-- Priority
-      +-- Risk
-      +-- Train Impact
-      +-- Window Availability
-      |
-      v
-Optimization
-      |
-      v
-Maintenance Plan
-```
+| Screen | Purpose | Image |
+|---|---|---|
+| **Overview** | High-level view of system activity and operational planning | ![Admin overview](screenshots/ad_overview.png) |
+| **Predictive maintenance** | Central visibility of maintenance risk across departments | ![Admin PM 1](screenshots/pm_1.png) ![Admin PM 2](screenshots/pm_2.png) |
+| **Departments** | Department-level operational and maintenance information | ![Departments](screenshots/department_ad.png) |
+| **Railway network** | Network and section-level information | ![Network](screenshots/admin_nc.png) |
+| **User management** | Manage platform users and access | ![Users](screenshots/ad_um.png) |
+| **Data management** | Access operational railway datasets | ![Data](screenshots/ad_dm.png) |
+| **System status** | System-level operational and service information | ![Status](screenshots/admin_syschk.png) |
 
 ---
 
-## 19. Explainability
+## 18. Explainability
 
-KIZUNA separates three major intelligence layers:
+KIZUNA keeps three intelligence layers separate:
 
-### Explainable Operational Priority
+| Layer | Role |
+|---|---|
+| **Operational priority** | Shows exactly which factors make up a task's score |
+| **ML risk intelligence** | Spots unusual operational patterns and adds risk information |
+| **Optimization** | CP-SAT checks operational constraints and produces feasible plans |
 
-The priority engine explicitly exposes the factors contributing to a task's score.
-
-### ML Risk Intelligence
-
-The ML layer identifies unusual operational patterns and provides additional risk information.
-
-### Optimization
-
-The CP-SAT layer evaluates operational constraints and generates feasible plans.
-
-This separation makes the overall system easier to understand, validate, and demonstrate.
+Keeping them apart makes the system easier to understand, validate and demonstrate.
 
 ---
 
-## 20. Security
-
-KIZUNA includes role-based authentication mechanisms.
-
-Security components include:
+## 19. Security
 
 - JWT-based authentication
 - Separate user and administrator access
-- Password hashing using bcrypt
+- bcrypt password hashing
 - Protected administrative APIs
 - Token-based API authorization
 
 ---
 
-## 21. Project Structure
+## 20. Project structure
 
 ```text
 KIZUNA/
-|
-+-- frontend/
-|   +-- src/
-|       +-- App.jsx
-|       +-- main.jsx
-|       +-- DashboardLayout.jsx
-|       +-- UserSidebar.jsx
-|       +-- AdminSidebar.jsx
-|       +-- Maintenance.jsx
-|       +-- PredictiveMaintenance.jsx
-|       +-- MaintenanceRiskReview.jsx
-|       +-- BlockPlanning.jsx
-|       +-- Optimization.jsx
-|       +-- ...
-|   +-- package.json
-|
-+-- backend/
-|   +-- app/
-|       +-- routers/
-|       +-- services/
-|       +-- models/
-|       +-- schemas/
-|       +-- main.py
-|   +-- data/
-|   +-- requirements.txt
-|
-+-- docs/
-|   +-- screenshots/
-|
-+-- README.md
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   ├── DashboardLayout.jsx
+│   │   ├── UserSidebar.jsx
+│   │   ├── AdminSidebar.jsx
+│   │   ├── Maintenance.jsx
+│   │   ├── PredictiveMaintenance.jsx
+│   │   ├── MaintenanceRiskReview.jsx
+│   │   ├── BlockPlanning.jsx
+│   │   ├── Optimization.jsx
+│   │   └── ...
+│   └── package.json
+├── backend/
+│   ├── app/
+│   │   ├── routers/
+│   │   ├── services/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   └── main.py
+│   ├── data/
+│   └── requirements.txt
+├── docs/
+│   └── screenshots/
+└── README.md
 ```
 
 ---
 
-## 22. Installation
+## 21. Installation
 
-### Prerequisites
+**Prerequisites:** Python 3.10+, Node.js 18+, PostgreSQL, Git.
 
-- Python 3.10+
-- Node.js 18+
-- PostgreSQL
-- Git
-
-### Backend Setup
+### Backend
 
 ```bash
 cd backend
 python -m venv venv
 ```
 
-Windows:
+Activate the environment:
 
 ```bash
-venv\Scriptsctivate
-```
+# Windows
+venv\Scripts\activate
 
-Linux / macOS:
-
-```bash
+# Linux / macOS
 source venv/bin/activate
 ```
 
-Install dependencies:
+Install dependencies, configure the database connection through the project's environment configuration, and start the server:
 
 ```bash
 pip install -r requirements.txt
-```
-
-Configure the database connection using the project's environment configuration.
-
-Start the FastAPI server:
-
-```bash
 uvicorn app.main:app --reload
 ```
 
-Backend:
+| | URL |
+|---|---|
+| Backend | http://localhost:8000 |
+| API docs | http://localhost:8000/docs |
 
-```text
-http://localhost:8000
-```
-
-API documentation:
-
-```text
-http://localhost:8000/docs
-```
-
-### Frontend Setup
+### Frontend
 
 ```bash
 cd frontend
@@ -775,125 +492,57 @@ npm install
 npm run dev
 ```
 
-The Vite development server will provide the frontend URL in the terminal.
+The Vite dev server prints the frontend URL in the terminal.
 
 ---
 
-## 23. API Proxy
+## 22. API proxy
 
-During development, the frontend communicates with the FastAPI backend through the Vite API proxy.
+In development the frontend reaches the backend through the Vite proxy.
 
-```text
-Frontend
-   |
-   | /api/*
-   v
-Vite Proxy
-   |
-   v
-FastAPI
-   |
-   v
-PostgreSQL
+```mermaid
+flowchart LR
+    F[Frontend] -- "/api/*" --> V[Vite proxy] --> A[FastAPI] --> P[(PostgreSQL)]
 ```
 
 ---
 
-## 24. Prototype Dataset
+## 23. Prototype dataset
 
-The prototype uses railway operational datasets containing information such as:
-
-- Stations
-- Trains
-- Train stops
-- Railway sections
-- Maintenance activities
-- Defects
-
-Current prototype network:
+The prototype uses railway operational data covering stations, trains, train stops, railway sections, maintenance activities and defects.
 
 | Dataset | Records |
 |---|---:|
 | Stations | 7 |
 | Trains | 42 |
-| Train Stops | 188 |
+| Train stops | 188 |
 
-These datasets are used to demonstrate train-impact analysis, maintenance-window analysis, and coordinated block planning.
-
----
-
-## 25. Optimization Workflow
-
-```text
-Maintenance Requests
-        |
-        v
-Priority Calculation
-        |
-        v
-Risk Intelligence
-        |
-        v
-Train Impact Analysis
-        |
-        v
-Available Window Detection
-        |
-        v
-Conflict Detection
-        |
-        v
-Compatible Task Grouping
-        |
-        v
-CP-SAT Optimization
-        |
-        v
-Feasible Maintenance Plan
-```
+It demonstrates train-impact analysis, maintenance-window analysis and coordinated block planning.
 
 ---
 
-## 26. What Makes KIZUNA Different
+## 24. What makes KIZUNA different
 
-KIZUNA is designed around the principle that railway maintenance should not be planned independently from railway operations.
+Maintenance should not be planned apart from train operations. Rather than running the two side by side, KIZUNA combines them:
 
-Instead of:
-
-```text
-Maintenance Planning
-        +
-Train Operations
+```mermaid
+flowchart LR
+    A[Maintenance] --> Z
+    B[Defects] --> Z
+    C[Train operations] --> Z
+    D[Risk intelligence] --> Z
+    E[Operational windows] --> Z
+    F[Optimization] --> Z
+    Z[Coordinated block plan]
 ```
 
-KIZUNA creates a coordinated planning layer:
-
-```text
-Maintenance
-      +
-Defects
-      +
-Train Operations
-      +
-Risk Intelligence
-      +
-Operational Windows
-      +
-Optimization
-      |
-      v
-Coordinated Block Plan
-```
-
-This enables maintenance planning to become more operationally aware and explainable.
+The result is maintenance planning that is more operationally aware and easier to explain.
 
 ---
 
-## 27. Future Scope
+## 25. Future scope
 
-The prototype can be extended with:
-
-- Real-time TMS/SMMS/TDMS integration
+- Real-time TMS / SMMS / TDMS integration
 - Live railway telemetry
 - Historical maintenance failure labels
 - Supervised failure prediction
@@ -907,23 +556,18 @@ The prototype can be extended with:
 
 ---
 
-## 28. Project Objective
+## 26. Project objective
 
-The ultimate objective of KIZUNA is to provide railway planners with a unified decision-support system that can answer:
+KIZUNA aims to give railway planners one decision-support system that answers:
 
 > **What maintenance needs to be done, how important is it, what operational impact will it create, and when should compatible activities be executed together?**
 
-By combining operational intelligence, ML-assisted risk analysis, and constraint-based optimization, KIZUNA provides a foundation for coordinated railway maintenance planning.
+By combining operational intelligence, ML-assisted risk analysis and constraint-based optimization, it provides a foundation for coordinated railway maintenance planning.
 
 ---
 
-## 29. Team
+## 27. Team and license
 
 **KIZUNA Team**
 
----
-
-## License
-
 This project is developed as a prototype.
-
